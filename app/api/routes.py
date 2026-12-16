@@ -421,3 +421,41 @@ def maintenance_events(machine_id: str | None = None, limit: int = 100) -> dict:
     except ValueError as exc:
         return {"status": "rejected", "error": str(exc)}
     return {"count": len(events), "events": events}
+
+
+@router.post("/machines")
+def create_machine(payload: dict) -> dict:
+    """Register a machine in the asset registry."""
+    from ml.asset_registry import register_machine
+
+    try:
+        return register_machine(payload)
+    except (TypeError, ValueError) as exc:
+        return {"status": "rejected", "error": str(exc)}
+
+
+@router.get("/machines")
+def machines(status: str | None = None) -> dict:
+    from ml.asset_registry import list_machines
+
+    records = list_machines(status=status)
+    return {"count": len(records), "machines": records}
+
+
+@router.post("/components")
+def create_component(payload: dict) -> dict:
+    """Register a component against an existing machine and optional spare."""
+    from ml.asset_registry import register_component
+
+    try:
+        return register_component(payload)
+    except (TypeError, ValueError) as exc:
+        return {"status": "rejected", "error": str(exc)}
+
+
+@router.get("/components")
+def components(machine_id: str | None = None, status: str | None = None) -> dict:
+    from ml.asset_registry import list_components
+
+    records = list_components(machine_id=machine_id, status=status)
+    return {"count": len(records), "components": records}
