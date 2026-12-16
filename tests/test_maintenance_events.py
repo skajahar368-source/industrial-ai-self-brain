@@ -9,7 +9,7 @@ def event(**overrides):
         "timestamp": "2026-12-16T08:30:00+05:30",
         "machine_id": "M-001",
         "event_type": "breakdown",
-        "component_id": "CMP-004",
+        "component_id": "",
         "component_name": "Cooling fan",
         "fault_code": "HIGH_TEMP",
         "failure_cause": "Airflow restriction",
@@ -66,3 +66,15 @@ def test_filters_events_by_machine_and_validates_limit(tmp_path, monkeypatch):
         assert False, "zero limit should be rejected"
     except ValueError as exc:
         assert "between 1 and 1000" in str(exc)
+
+
+def test_rejects_unregistered_machine(tmp_path, monkeypatch):
+    monkeypatch.setattr(store, "MAINTENANCE_EVENTS_PATH", tmp_path / "events.csv")
+    with pytest.raises(ValueError, match="machine_id is not registered"):
+        store.record_maintenance_event(event(machine_id="M-UNKNOWN", component_id=""))
+
+
+def test_rejects_component_from_different_machine(tmp_path, monkeypatch):
+    monkeypatch.setattr(store, "MAINTENANCE_EVENTS_PATH", tmp_path / "events.csv")
+    with pytest.raises(ValueError, match="does not belong"):
+        store.record_maintenance_event(event(machine_id="M-002", component_id="CMP-M001-SP005"))
