@@ -54,7 +54,9 @@ The system is intentionally **decision-support software**. Human maintenance per
 - Component registration and filtering at `POST/GET /api/components`
 - Component registration validates the parent machine and, when supplied, the spare-part ID against inventory
 - Maintenance events validate registered machine IDs and component-to-machine ownership; event lists can be filtered by machine or component
-- `GET /api/components/{component_id}/history` combines linked maintenance events with legacy replacement records (SKU/machine match; exact physical-instance linkage is not guaranteed for legacy rows)
+- `GET /api/components/{component_id}/history` combines linked maintenance events, lifecycle audit events, and legacy replacement records (SKU/machine match; exact physical-instance linkage is not guaranteed for legacy rows)
+- `POST /api/components/{component_id}/lifecycle` records removal, send-to-repair, return-to-service, scrap, and replacement transitions; replacement closes the old instance and registers a new active component instance
+- Lifecycle transitions are validated and written to an append-only CSV audit history; invalid state changes are rejected
 
 ### Machine maintenance intelligence
 - Persistent maintenance-event history with machine/component references, fault and cause details, corrective actions, downtime, evidence, and explicitly verified outcomes (`POST/GET /api/maintenance/events`)
@@ -119,7 +121,7 @@ The CI workflow runs the complete pytest suite on Python 3.11.
 ## Validation-first roadmap
 
 - **Validation Center:** deliberately test normal, warning, failure, missing, duplicate, invalid, stale, and contradictory telemetry.
-- **Implemented:** machine-specific baseline deviation checks, validated maintenance-event history, and machine/component registries.
+- **Implemented:** machine-specific baseline deviation checks, validated maintenance-event history, machine/component registries, and auditable component lifecycle transitions.
 - **Next:** use verified outcomes for model evaluation and controlled retraining.
 - **Future:** production-style deployment and real industrial data integration.
 - **Future:** PLC/SCADA/OPC-UA/MQTT/IIoT integrations, multi-machine intelligence, stronger RUL models, MLOps, explainability, and digital-twin workflows.
