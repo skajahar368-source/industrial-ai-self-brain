@@ -185,9 +185,6 @@ def transition_component(payload: dict[str, Any]) -> dict[str, Any]:
         }
         rows.append(new_component)
 
-    current["status"] = to_status
-    _write_registry(rows)
-
     lifecycle_path = COMPONENT_LIFECYCLE_PATH
     lifecycle_path.parent.mkdir(parents=True, exist_ok=True)
     event = {
@@ -204,6 +201,8 @@ def transition_component(payload: dict[str, Any]) -> dict[str, Any]:
     existing = _read(lifecycle_path)
     if any(row["event_id"] == event["event_id"] for row in existing):
         raise ValueError(f"lifecycle event_id already exists: {event['event_id']}")
+    current["status"] = to_status
+    _write_registry(rows)
     _append(lifecycle_path, LIFECYCLE_FIELDS, event)
     return {
         "status": "transitioned",
