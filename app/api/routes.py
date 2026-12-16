@@ -412,7 +412,7 @@ def create_maintenance_event(payload: dict) -> dict:
 
 
 @router.get("/maintenance/events")
-def maintenance_events(machine_id: str | None = None, limit: int = 100) -> dict:
+def maintenance_events(machine_id: str | None = None, component_id: str | None = None, limit: int = 100) -> dict:
     """List persisted maintenance events, optionally filtered by machine."""
     from ml.maintenance_events import list_maintenance_events
 
@@ -464,7 +464,7 @@ def components(machine_id: str | None = None, status: str | None = None) -> dict
 @router.get("/components/{component_id}/history")
 def component_history(component_id: str) -> dict:
     """Return registered component details and linked maintenance/replacement evidence."""
-    from ml.asset_registry import list_components
+    from ml.asset_registry import list_components, list_component_lifecycle_events, transition_component
     from ml.maintenance_events import list_maintenance_events
 
     matches = [item for item in list_components() if item["component_id"] == component_id]
@@ -488,5 +488,19 @@ def component_history(component_id: str) -> dict:
         "maintenance_event_count": len(events),
         "maintenance_events": events,
         "replacement_records": replacements,
+        "lifecycle_events": list_component_lifecycle_events(component_id),
         "replacement_link_note": "Replacement records are matched by machine and spare SKU; legacy records do not contain component instance IDs, so they cannot always prove an exact physical-component match.",
     }
+
+
+@router.post("/components/{component_id}/lifecycle")
+def component_lifecycle(component_id: str, payload: dict) -> dict:
+    """Record removal, repair, return-to-service, scrap, or replacement of a component."""
+    from ml.asset_registry import transition_component
+
+    request = dict(payload)
+    request["component_id"] = component_id
+    try:
+        return transition_component(request)
+    except (TypeError, ValueError) as exc:
+        return {"status": "rejected", "error": str(exc)}
