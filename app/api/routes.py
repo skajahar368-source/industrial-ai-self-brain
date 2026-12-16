@@ -413,7 +413,7 @@ def create_maintenance_event(payload: dict) -> dict:
 
 @router.get("/maintenance/events")
 def maintenance_events(machine_id: str | None = None, component_id: str | None = None, limit: int = 100) -> dict:
-    """List persisted maintenance events, optionally filtered by machine."""
+    """List persisted maintenance events, optionally filtered by machine or component."""
     from ml.maintenance_events import list_maintenance_events
 
     try:
@@ -464,7 +464,7 @@ def components(machine_id: str | None = None, status: str | None = None) -> dict
 @router.get("/components/{component_id}/history")
 def component_history(component_id: str) -> dict:
     """Return registered component details and linked maintenance/replacement evidence."""
-    from ml.asset_registry import list_components, list_component_lifecycle_events, transition_component
+    from ml.asset_registry import list_components, list_component_lifecycle_events
     from ml.maintenance_events import list_maintenance_events
 
     matches = [item for item in list_components() if item["component_id"] == component_id]
