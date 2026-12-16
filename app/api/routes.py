@@ -417,7 +417,7 @@ def maintenance_events(machine_id: str | None = None, limit: int = 100) -> dict:
     from ml.maintenance_events import list_maintenance_events
 
     try:
-        events = list_maintenance_events(machine_id=machine_id, limit=limit)
+        events = list_maintenance_events(machine_id=machine_id, component_id=component_id, limit=limit)
     except ValueError as exc:
         return {"status": "rejected", "error": str(exc)}
     return {"count": len(events), "events": events}
