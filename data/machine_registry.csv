@@ -1,0 +1,4 @@
+machine_id,machine_name,machine_type,location,status,commissioned_date,notes
+M-001,Production Motor 001,Motor,Production Line 1,active,,Seeded from existing machine telemetry and maintenance records
+M-002,Compressor 002,Compressor,Utilities Area,active,,Seeded from existing machine telemetry and maintenance records
+M-003,Production Motor 003,Motor,Production Line 3,active,,Seeded from existing maintenance records
