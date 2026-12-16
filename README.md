@@ -47,6 +47,13 @@ The system is intentionally **decision-support software**. Human maintenance per
 - Failure-risk prediction with an explicit human-decision requirement
 - Model warning that representative labeled machine history is required before operational use
 
+### Machine and component registry
+- Machine registry seeded from the machine IDs already present in telemetry and maintenance records
+- Component registry seeded from known replacement-history records
+- Machine registration and filtering at `POST/GET /api/machines`
+- Component registration and filtering at `POST/GET /api/components`
+- Component registration validates the parent machine and, when supplied, the spare-part ID against inventory
+
 ### Machine maintenance intelligence
 - Persistent maintenance-event history with machine/component references, fault and cause details, corrective actions, downtime, evidence, and explicitly verified outcomes (`POST/GET /api/maintenance/events`)
 - Duplicate event protection, ISO-8601 timestamp normalization, non-negative downtime validation, and verification notes required for verified outcomes
@@ -110,8 +117,8 @@ The CI workflow runs the complete pytest suite on Python 3.11.
 ## Validation-first roadmap
 
 - **Validation Center:** deliberately test normal, warning, failure, missing, duplicate, invalid, stale, and contradictory telemetry.
-- **Implemented:** machine-specific baseline deviation checks and validated maintenance-event history.
-- **Next:** connect verified maintenance outcomes to model evaluation and controlled retraining; only verified outcomes should be eligible as learning labels.
+- **Implemented:** machine-specific baseline deviation checks, validated maintenance-event history, and machine/component registries.
+- **Next:** connect maintenance events to registered assets and component replacement history, then use verified outcomes for model evaluation and controlled retraining.
 - **Future:** production-style deployment and real industrial data integration.
 - **Future:** PLC/SCADA/OPC-UA/MQTT/IIoT integrations, multi-machine intelligence, stronger RUL models, MLOps, explainability, and digital-twin workflows.
 
