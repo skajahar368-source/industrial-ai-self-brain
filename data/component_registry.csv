@@ -1,0 +1,5 @@
+component_id,machine_id,spare_id,component_name,status,installed_date,notes
+CMP-M001-SP005,M-001,SP-005,Cooling Fan CF-24,active,2026-09-20,Seeded from part replacement history
+CMP-M001-SP001,M-001,SP-001,Bearing 6204,active,2026-09-21,Seeded from part replacement history
+CMP-M002-SP003,M-002,SP-003,Pressure Gauge PG-100,active,2026-09-22,Seeded from part replacement history
+CMP-M003-SP006,M-003,SP-006,Contactor 32A,active,2026-09-25,Seeded from part replacement history
