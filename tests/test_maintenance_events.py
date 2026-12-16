@@ -1,3 +1,5 @@
+import pytest
+
 from ml import maintenance_events as store
 
 
@@ -41,8 +43,8 @@ def test_rejects_duplicate_event_id(tmp_path, monkeypatch):
 
 def test_requires_verification_notes_for_verified_outcome(tmp_path, monkeypatch):
     monkeypatch.setattr(store, "MAINTENANCE_EVENTS_PATH", tmp_path / "events.csv")
-    result = store.record_maintenance_event(event(verification_notes=""))
-    assert result["status"] == "recorded" if not result.get("error") else False
+    with pytest.raises(ValueError, match="verification_notes"):
+        store.record_maintenance_event(event(verification_notes=""))
 
 
 def test_rejects_negative_downtime(tmp_path, monkeypatch):
