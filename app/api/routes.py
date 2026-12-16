@@ -26,6 +26,7 @@ from ml.replacement_workflow import validate_early_replacement
 from ml.root_cause import analyze_root_causes
 from ml.spare_management import analyze_inventory, spare_status
 from ml.self_brain_ml import SelfBrainML
+from ml.machine_baseline import assess_machine_baseline
 
 _SELF_BRAIN: SelfBrainML | None = None
 
@@ -330,6 +331,24 @@ def spare_alerts() -> dict:
 @router.post("/spares/recommendation")
 def spare_recommendation(payload: dict) -> dict:
     return spare_status(payload)
+
+
+@router.post("/self-brain/baseline")
+def self_brain_machine_baseline(payload: dict) -> dict:
+    """Compare current sensor values with this machine's own historical baseline."""
+    history = payload.get("baseline_readings", [])
+    current = payload.get("current_reading", {})
+    if not isinstance(history, list) or not isinstance(current, dict):
+        return {"status": "rejected", "error": "baseline_readings must be a list and current_reading must be an object"}
+    try:
+        return assess_machine_baseline(
+            history,
+            current,
+            minimum_samples=int(payload.get("minimum_samples", 5)),
+            deviation_threshold=float(payload.get("deviation_threshold", 3.5)),
+        )
+    except (TypeError, ValueError) as exc:
+        return {"status": "rejected", "error": str(exc)}
 
 
 @router.post("/self-brain/train")
