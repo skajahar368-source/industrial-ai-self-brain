@@ -48,6 +48,8 @@ The system is intentionally **decision-support software**. Human maintenance per
 - Model warning that representative labeled machine history is required before operational use
 
 ### Machine maintenance intelligence
+- Persistent maintenance-event history with machine/component references, fault and cause details, corrective actions, downtime, evidence, and explicitly verified outcomes (`POST/GET /api/maintenance/events`)
+- Duplicate event protection, ISO-8601 timestamp normalization, non-negative downtime validation, and verification notes required for verified outcomes
 - Part lifecycle tracking
 - Part replacement workflow validation
 - Spare inventory and reorder alerts
@@ -108,8 +110,8 @@ The CI workflow runs the complete pytest suite on Python 3.11.
 ## Validation-first roadmap
 
 - **Validation Center:** deliberately test normal, warning, failure, missing, duplicate, invalid, stale, and contradictory telemetry.
-- **Next increment:** validate machine-specific baseline deviations against historical sensor behaviour (implemented as a decision-support endpoint).
-- **Next:** connect verified maintenance outcomes to model evaluation and controlled retraining.
+- **Implemented:** machine-specific baseline deviation checks and validated maintenance-event history.
+- **Next:** connect verified maintenance outcomes to model evaluation and controlled retraining; only verified outcomes should be eligible as learning labels.
 - **Future:** production-style deployment and real industrial data integration.
 - **Future:** PLC/SCADA/OPC-UA/MQTT/IIoT integrations, multi-machine intelligence, stronger RUL models, MLOps, explainability, and digital-twin workflows.
 
