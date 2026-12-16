@@ -459,3 +459,34 @@ def components(machine_id: str | None = None, status: str | None = None) -> dict
 
     records = list_components(machine_id=machine_id, status=status)
     return {"count": len(records), "components": records}
+
+
+@router.get("/components/{component_id}/history")
+def component_history(component_id: str) -> dict:
+    """Return registered component details and linked maintenance/replacement evidence."""
+    from ml.asset_registry import list_components
+    from ml.maintenance_events import list_maintenance_events
+
+    matches = [item for item in list_components() if item["component_id"] == component_id]
+    if not matches:
+        return {"status": "not_found", "component_id": component_id}
+    component = matches[0]
+    events = list_maintenance_events(
+        machine_id=component["machine_id"], component_id=component_id, limit=1000
+    )
+    replacements = []
+    if PART_HISTORY_PATH.exists() and component.get("spare_id"):
+        history = pd.read_csv(PART_HISTORY_PATH).fillna("")
+        selected = history[
+            (history["machine_id"].astype(str) == component["machine_id"])
+            & (history["part_id"].astype(str) == component["spare_id"])
+        ]
+        replacements = selected.to_dict(orient="records")
+    return {
+        "status": "ok",
+        "component": component,
+        "maintenance_event_count": len(events),
+        "maintenance_events": events,
+        "replacement_records": replacements,
+        "replacement_link_note": "Replacement records are matched by machine and spare SKU; legacy records do not contain component instance IDs, so they cannot always prove an exact physical-component match.",
+    }
