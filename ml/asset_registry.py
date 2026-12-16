@@ -98,3 +98,124 @@ def list_components(machine_id: str | None = None, status: str | None = None) ->
     if status:
         rows = [row for row in rows if row["status"] == status]
     return rows
+
+
+COMPONENT_LIFECYCLE_PATH = Path("data/component_lifecycle_events.csv")
+LIFECYCLE_FIELDS = [
+    "event_id", "component_id", "machine_id", "action", "timestamp",
+    "from_status", "to_status", "replacement_component_id", "notes",
+]
+LIFECYCLE_TRANSITIONS = {
+    "remove": {"active": "removed"},
+    "send_to_repair": {"active": "under_repair"},
+    "return_to_service": {"under_repair": "active"},
+    "scrap": {"removed": "scrapped", "under_repair": "scrapped"},
+    "replace": {"active": "removed"},
+}
+
+
+def _write_registry(rows: list[dict[str, str]]) -> None:
+    COMPONENT_REGISTRY_PATH.parent.mkdir(parents=True, exist_ok=True)
+    temporary = COMPONENT_REGISTRY_PATH.with_suffix(".csv.tmp")
+    with temporary.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=COMPONENT_FIELDS)
+        writer.writeheader()
+        writer.writerows(rows)
+    temporary.replace(COMPONENT_REGISTRY_PATH)
+
+
+def transition_component(payload: dict[str, Any]) -> dict[str, Any]:
+    """Apply an auditable component lifecycle transition; replacement creates a new instance."""
+    component_id = str(payload.get("component_id", "")).strip()
+    action = str(payload.get("action", "")).strip().lower()
+    timestamp_value = str(payload.get("timestamp", "")).strip()
+    notes = str(payload.get("notes", "")).strip()
+    if not component_id:
+        raise ValueError("component_id is required")
+    if action not in LIFECYCLE_TRANSITIONS:
+        raise ValueError(f"action must be one of: {', '.join(sorted(LIFECYCLE_TRANSITIONS))}")
+    if not timestamp_value:
+        raise ValueError("timestamp is required")
+    try:
+        timestamp = datetime.fromisoformat(timestamp_value.replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise ValueError("timestamp must be a valid ISO-8601 datetime") from exc
+    if timestamp.tzinfo is None:
+        timestamp = timestamp.replace(tzinfo=timezone.utc)
+    timestamp = timestamp.astimezone(timezone.utc).isoformat()
+
+    rows = _read(COMPONENT_REGISTRY_PATH)
+    matches = [row for row in rows if row["component_id"] == component_id]
+    if not matches:
+        raise ValueError(f"component_id is not registered: {component_id}")
+    current = matches[0]
+    from_status = current["status"]
+    to_status = LIFECYCLE_TRANSITIONS[action].get(from_status)
+    if not to_status:
+        raise ValueError(f"action {action} is not allowed from status {from_status}")
+
+    replacement_id = ""
+    replacement_payload = payload.get("replacement_component")
+    if action == "replace":
+        if not isinstance(replacement_payload, dict):
+            raise ValueError("replacement_component object is required for replace action")
+        replacement_payload = dict(replacement_payload)
+        replacement_payload["machine_id"] = current["machine_id"]
+        replacement_payload.setdefault("installed_date", timestamp[:10])
+        replacement_payload["status"] = "active"
+        replacement_id = str(replacement_payload.get("component_id", "")).strip()
+        if not replacement_id:
+            raise ValueError("replacement_component.component_id is required")
+        if any(row["component_id"] == replacement_id for row in rows):
+            raise ValueError(f"component_id already exists: {replacement_id}")
+        spare_id = str(replacement_payload.get("spare_id", "")).strip()
+        if spare_id and not any(row.get("spare_id") == spare_id for row in _read(SPARE_PARTS_PATH)):
+            raise ValueError(f"spare_id is not present in spare-parts inventory: {spare_id}")
+        replacement_name = str(replacement_payload.get("component_name", "")).strip()
+        if not replacement_name:
+            raise ValueError("replacement_component.component_name is required")
+        new_component = {
+            "component_id": replacement_id,
+            "machine_id": current["machine_id"],
+            "spare_id": spare_id,
+            "component_name": replacement_name,
+            "status": "active",
+            "installed_date": str(replacement_payload.get("installed_date", timestamp[:10])).strip(),
+            "notes": str(replacement_payload.get("notes", "")).strip(),
+        }
+        rows.append(new_component)
+
+    current["status"] = to_status
+    _write_registry(rows)
+
+    lifecycle_path = COMPONENT_LIFECYCLE_PATH
+    lifecycle_path.parent.mkdir(parents=True, exist_ok=True)
+    event = {
+        "event_id": str(payload.get("event_id", "")).strip() or f"{component_id}-{action}-{timestamp}",
+        "component_id": component_id,
+        "machine_id": current["machine_id"],
+        "action": action,
+        "timestamp": timestamp,
+        "from_status": from_status,
+        "to_status": to_status,
+        "replacement_component_id": replacement_id,
+        "notes": notes,
+    }
+    existing = _read(lifecycle_path)
+    if any(row["event_id"] == event["event_id"] for row in existing):
+        raise ValueError(f"lifecycle event_id already exists: {event['event_id']}")
+    _append(lifecycle_path, LIFECYCLE_FIELDS, event)
+    return {
+        "status": "transitioned",
+        "component": current,
+        "replacement_component": next((row for row in rows if row["component_id"] == replacement_id), None) if replacement_id else None,
+        "lifecycle_event": event,
+    }
+
+
+def list_component_lifecycle_events(component_id: str | None = None) -> list[dict[str, str]]:
+    rows = _read(COMPONENT_LIFECYCLE_PATH)
+    if component_id:
+        rows = [row for row in rows if row["component_id"] == component_id or row["replacement_component_id"] == component_id]
+    rows.sort(key=lambda row: row.get("timestamp", ""), reverse=True)
+    return rows
