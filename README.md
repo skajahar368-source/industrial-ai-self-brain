@@ -53,6 +53,8 @@ The system is intentionally **decision-support software**. Human maintenance per
 - Machine registration and filtering at `POST/GET /api/machines`
 - Component registration and filtering at `POST/GET /api/components`
 - Component registration validates the parent machine and, when supplied, the spare-part ID against inventory
+- Maintenance events validate registered machine IDs and component-to-machine ownership; event lists can be filtered by machine or component
+- `GET /api/components/{component_id}/history` combines linked maintenance events with legacy replacement records (SKU/machine match; exact physical-instance linkage is not guaranteed for legacy rows)
 
 ### Machine maintenance intelligence
 - Persistent maintenance-event history with machine/component references, fault and cause details, corrective actions, downtime, evidence, and explicitly verified outcomes (`POST/GET /api/maintenance/events`)
@@ -118,7 +120,7 @@ The CI workflow runs the complete pytest suite on Python 3.11.
 
 - **Validation Center:** deliberately test normal, warning, failure, missing, duplicate, invalid, stale, and contradictory telemetry.
 - **Implemented:** machine-specific baseline deviation checks, validated maintenance-event history, and machine/component registries.
-- **Next:** connect maintenance events to registered assets and component replacement history, then use verified outcomes for model evaluation and controlled retraining.
+- **Next:** use verified outcomes for model evaluation and controlled retraining.
 - **Future:** production-style deployment and real industrial data integration.
 - **Future:** PLC/SCADA/OPC-UA/MQTT/IIoT integrations, multi-machine intelligence, stronger RUL models, MLOps, explainability, and digital-twin workflows.
 
