@@ -398,3 +398,26 @@ def self_brain_diagnose(payload: dict) -> dict:
         return result
     except (TypeError, ValueError) as exc:
         return {"status": "rejected", "error": str(exc)}
+
+
+@router.post("/maintenance/events")
+def create_maintenance_event(payload: dict) -> dict:
+    """Record a maintenance event with explicit verification provenance."""
+    from ml.maintenance_events import record_maintenance_event
+
+    try:
+        return record_maintenance_event(payload)
+    except (TypeError, ValueError) as exc:
+        return {"status": "rejected", "error": str(exc)}
+
+
+@router.get("/maintenance/events")
+def maintenance_events(machine_id: str | None = None, limit: int = 100) -> dict:
+    """List persisted maintenance events, optionally filtered by machine."""
+    from ml.maintenance_events import list_maintenance_events
+
+    try:
+        events = list_maintenance_events(machine_id=machine_id, limit=limit)
+    except ValueError as exc:
+        return {"status": "rejected", "error": str(exc)}
+    return {"count": len(events), "events": events}
