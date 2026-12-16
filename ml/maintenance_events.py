@@ -14,6 +14,8 @@ EVENT_FIELDS = [
 ]
 EVENT_TYPES = {"breakdown", "preventive", "inspection", "repair"}
 
+from ml.asset_registry import list_components, list_machines
+
 
 def _parse_timestamp(value: Any) -> str:
     if not value:
@@ -48,6 +50,16 @@ def record_maintenance_event(payload: dict[str, Any]) -> dict[str, Any]:
         raise ValueError("machine_id is required")
     if event_type not in EVENT_TYPES:
         raise ValueError(f"event_type must be one of: {', '.join(sorted(EVENT_TYPES))}")
+    if not any(row["machine_id"] == machine_id for row in list_machines()):
+        raise ValueError(f"machine_id is not registered: {machine_id}")
+    component_id = str(payload.get("component_id", "")).strip()
+    if component_id:
+        matches = [row for row in list_components() if row["component_id"] == component_id]
+        if not matches:
+            raise ValueError(f"component_id is not registered: {component_id}")
+        if matches[0]["machine_id"] != machine_id:
+            raise ValueError(f"component_id {component_id} does not belong to machine_id {machine_id}")
+
     try:
         downtime = float(payload.get("downtime_minutes", 0))
     except (TypeError, ValueError) as exc:
@@ -60,7 +72,7 @@ def record_maintenance_event(payload: dict[str, Any]) -> dict[str, Any]:
         "timestamp": _parse_timestamp(payload.get("timestamp")),
         "machine_id": machine_id,
         "event_type": event_type,
-        "component_id": str(payload.get("component_id", "")).strip(),
+        "component_id": component_id,
         "component_name": str(payload.get("component_name", "")).strip(),
         "fault_code": str(payload.get("fault_code", "")).strip(),
         "failure_cause": str(payload.get("failure_cause", "")).strip(),
@@ -88,7 +100,7 @@ def record_maintenance_event(payload: dict[str, Any]) -> dict[str, Any]:
     return {"status": "recorded", "event": event}
 
 
-def list_maintenance_events(machine_id: str | None = None, limit: int = 100) -> list[dict[str, Any]]:
+def list_maintenance_events(machine_id: str | None = None, limit: int = 100, component_id: str | None = None) -> list[dict[str, Any]]:
     if limit < 1 or limit > 1000:
         raise ValueError("limit must be between 1 and 1000")
     if not MAINTENANCE_EVENTS_PATH.exists():
@@ -97,5 +109,7 @@ def list_maintenance_events(machine_id: str | None = None, limit: int = 100) -> 
         rows = list(csv.DictReader(handle))
     if machine_id:
         rows = [row for row in rows if row.get("machine_id") == machine_id]
+    if component_id:
+        rows = [row for row in rows if row.get("component_id") == component_id]
     rows.sort(key=lambda row: row.get("timestamp", ""), reverse=True)
     return rows[:limit]
